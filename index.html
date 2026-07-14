@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pedro Lucas — Automação e Resolução</title>
+  <meta name="description" content="Automação, dashboards e vaults de conhecimento para negócios locais." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;700&family=Playfair+Display:wght@700&family=DM+Mono:wght@400&display=swap" rel="stylesheet" />
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a0a; --card: #111; --card2: #161616;
+      --border: rgba(255,255,255,0.08); --border-h: rgba(255,255,255,0.18);
+      --cta: #c8ff00; --cta-txt: #0a0a0a;
+      --text: #f0f0f0; --text2: rgba(255,255,255,0.6); --muted: rgba(255,255,255,0.45);
+      --emerald: #34d399; --gold: #fbbf24; --purple: #a78bfa; --rose: #fb7185; --orange: #ff8c42;
+    }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Outfit', sans-serif; background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; line-height: 1.6; }
+    .wrapper { width: 90%; margin: 0 auto; }
+    @media (min-width: 768px) { .wrapper { width: 85%; } }
+    @media (min-width: 1024px) { .wrapper { width: 80%; } }
+    @media (min-width: 1536px) { .wrapper { width: 55%; max-width: 72rem; } }
+
+    /* ── Navbar ── */
+    .nav { position: fixed; top: 1rem; left: 50%; transform: translateX(-50%); z-index: 1000; display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.5rem; background: rgba(10,10,10,0.75); backdrop-filter: blur(22px); border: 1px solid var(--border); border-radius: 9999px; }
+    .nav a { font-size: 0.82rem; font-weight: 300; color: var(--text2); padding: 0.5rem 1rem; border-radius: 9999px; text-decoration: none; transition: all 0.2s; }
+    .nav a:hover { background: rgba(255,255,255,0.06); color: var(--text); }
+    .nav .cta-pill { background: var(--cta); color: var(--cta-txt); font-weight: 500; }
+    .nav-mob { display: none; position: fixed; top: 1rem; right: 1rem; z-index: 1001; width: 44px; height: 44px; border-radius: 9999px; background: rgba(10,10,10,0.75); backdrop-filter: blur(22px); border: 1px solid var(--border); color: var(--text); font-size: 1.2rem; cursor: pointer; align-items: center; justify-content: center; }
+    .mob-overlay { display: none; position: fixed; inset: 0; z-index: 999; background: rgba(10,10,10,0.95); backdrop-filter: blur(12px); flex-direction: column; align-items: center; justify-content: center; gap: 1rem; }
+    .mob-overlay.active { display: flex; }
+    .mob-overlay a { font-size: 1.1rem; color: var(--text2); text-decoration: none; padding: 0.75rem 2rem; border: 1px solid var(--border); border-radius: 1rem; width: 80%; text-align: center; transition: all 0.2s; }
+    .mob-overlay a:hover { background: rgba(255,255,255,0.06); color: var(--text); }
+    @media (max-width: 767px) { .nav { display: none; } .nav-mob { display: flex; } }
+
+    /* ── Hero ── */
+    .hero { position: relative; padding: 8rem 0 5rem; min-height: 80vh; display: flex; flex-direction: column; justify-content: center; }
+    #hero-graph { position: absolute; inset: 0; opacity: 0.12; pointer-events: none; }
+    .hero-content { position: relative; z-index: 1; }
+    .hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(2.5rem, 5vw, 4.5rem); font-weight: 700; line-height: 1.1; margin-bottom: 1rem; }
+    .hero h1 span { color: var(--cta); }
+    .hero p { font-size: 1.05rem; color: var(--text2); max-width: 50ch; line-height: 1.7; margin-bottom: 2rem; }
+    .hero-btns { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+    .btn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.5rem; border-radius: 9999px; font-size: 0.88rem; font-weight: 500; text-decoration: none; transition: all 0.2s; border: none; cursor: pointer; }
+    .btn-primary { background: var(--cta); color: var(--cta-txt); }
+    .btn-primary:hover { opacity: 0.85; }
+    .btn-ghost { border: 1px solid var(--border); color: var(--text2); background: transparent; }
+    .btn-ghost:hover { border-color: var(--border-h); background: rgba(255,255,255,0.06); color: var(--text); }
+    .hero-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 2rem; }
+    .hero-tag { padding: 0.25rem 0.75rem; border: 1px solid var(--border); border-radius: 9999px; font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text2); }
+
+    /* ── Services ── */
+    section { padding: 5rem 0; }
+    .sec-head { font-family: 'Playfair Display', serif; font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 700; margin-bottom: 0.5rem; }
+    .sec-sub { font-family: 'DM Mono', monospace; font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.2em; color: var(--muted); margin-bottom: 2rem; }
+    .svc-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+    @media (min-width: 640px) { .svc-grid { grid-template-columns: 1fr 1fr; } }
+    @media (min-width: 1024px) { .svc-grid { grid-template-columns: 1fr 1fr 1fr; } }
+    .svc-card { padding: 1.75rem; border: 1px solid var(--border); border-radius: 1.25rem; background: var(--card); transition: border-color 0.25s, transform 0.25s; }
+    .svc-card:hover { border-color: var(--border-h); transform: translateY(-2px); }
+    .svc-icon { width: 42px; height: 42px; border-radius: 0.6rem; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; margin-bottom: 0.75rem; }
+    .svc-card h3 { font-size: 0.95rem; font-weight: 600; margin-bottom: 0.4rem; }
+    .svc-card p { font-size: 0.82rem; color: var(--text2); line-height: 1.6; }
+
+    /* ── Graph Section ── */
+    .graph-section { text-align: center; }
+    .graph-wrap { position: relative; width: 100%; height: 500px; border: 1px solid var(--border); border-radius: 1.25rem; background: var(--card); overflow: hidden; margin-top: 1.5rem; }
+    @media (max-width: 640px) { .graph-wrap { height: 350px; } }
+    #graph-svg { width: 100%; height: 100%; }
+    .graph-controls { display: flex; justify-content: center; gap: 0.5rem; margin-top: 1rem; flex-wrap: wrap; }
+    .graph-btn { padding: 0.4rem 0.9rem; border: 1px solid var(--border); border-radius: 9999px; font-size: 0.7rem; color: var(--text2); background: transparent; cursor: pointer; transition: all 0.2s; font-family: 'Outfit', sans-serif; }
+    .graph-btn:hover, .graph-btn.active { border-color: var(--cta); color: var(--cta); }
+    .graph-legend { display: flex; justify-content: center; gap: 1rem; margin-top: 1rem; flex-wrap: wrap; }
+    .legend-item { display: flex; align-items: center; gap: 0.4rem; font-size: 0.65rem; color: var(--muted); }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .graph-tooltip { position: absolute; padding: 0.6rem 1rem; background: rgba(17,17,17,0.95); border: 1px solid var(--border); border-radius: 0.5rem; font-size: 0.75rem; color: var(--text); pointer-events: none; opacity: 0; transition: opacity 0.15s; z-index: 10; max-width: 200px; }
+
+    /* ── CTA ── */
+    .cta { text-align: center; }
+    .cta-box { display: inline-block; padding: 2.5rem; border: 1px solid var(--border); border-radius: 1.25rem; background: var(--card); text-decoration: none; color: var(--text); transition: border-color 0.25s; }
+    .cta-box:hover { border-color: var(--cta); }
+    .cta-box .email { font-family: 'DM Mono', monospace; font-size: 1.1rem; color: var(--cta); margin-bottom: 0.5rem; }
+    .cta-box .tagline { font-size: 0.85rem; color: var(--text2); max-width: 30ch; margin: 0 auto; }
+    .cta-btn-main { display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 1.5rem; padding: 0.75rem 2rem; background: var(--cta); color: var(--cta-txt); border: none; border-radius: 9999px; font-family: 'Outfit', sans-serif; font-size: 0.95rem; font-weight: 600; cursor: pointer; text-decoration: none; transition: opacity 0.2s; }
+    .cta-btn-main:hover { opacity: 0.85; }
+
+    /* ── Footer ── */
+    .footer { border-top: 1px solid var(--border); padding: 1.5rem 0; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
+    .footer a, .footer span { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); text-decoration: none; }
+    .footer a:hover { color: var(--text); }
+    .footer-links { display: flex; gap: 1.5rem; }
+
+    /* ── Node labels in graph ── */
+    .node-label { font-family: 'Outfit', sans-serif; font-size: 10px; fill: var(--text2); pointer-events: none; }
+  </style>
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="nav">
+    <a href="#servicos">Serviços</a>
+    <a href="#ecossistema">Ecossistema</a>
+    <a href="#contato" class="cta-pill">Falar comigo →</a>
+  </nav>
+  <button class="nav-mob" onclick="document.getElementById('mob').classList.toggle('active')">☰</button>
+  <div class="mob-overlay" id="mob">
+    <a href="#servicos" onclick="this.parentElement.classList.remove('active')">Serviços</a>
+    <a href="#ecossistema" onclick="this.parentElement.classList.remove('active')">Ecossistema</a>
+    <a href="#contato" onclick="this.parentElement.classList.remove('active')" style="background:var(--cta);color:var(--cta-txt);font-weight:600;">Falar comigo →</a>
+  </div>
+
+  <main class="wrapper">
+
+    <!-- ═══ HERO ═══ -->
+    <section class="hero" id="hero">
+      <svg id="hero-graph"></svg>
+      <div class="hero-content">
+        <h1>Automação que<br/><span>resolve de verdade.</span></h1>
+        <p>Elimino pedidos perdidos, custos invisíveis e conhecimento que sai pela porta. Dashbots, vaults e processos para negócios locais que querem crescer.</p>
+        <div class="hero-btns">
+          <a href="#contato" class="btn btn-primary">Diagnóstico grátis →</a>
+          <a href="#ecossistema" class="btn btn-ghost">Ver ecossistema</a>
+        </div>
+        <div class="hero-tags">
+          <span class="hero-tag">WhatsApp Bot</span>
+          <span class="hero-tag">Dashboard</span>
+          <span class="hero-tag">Vault</span>
+          <span class="hero-tag">Automação</span>
+          <span class="hero-tag">Follow-up</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ SERVIÇOS ═══ -->
+    <section id="servicos">
+      <h2 class="sec-head">Soluções</h2>
+      <p class="sec-sub">_ elimino o custo que você não vê</p>
+      <div class="svc-grid">
+        <div class="svc-card">
+          <div class="svc-icon" style="background:rgba(52,211,153,0.12);color:var(--emerald);">🤖</div>
+          <h3>Bot WhatsApp 24h</h3>
+          <p>Responde pedidos, dúvidas e agendamentos automaticamente. Cardápio digital. Pedidos caem na planilha — sem digitação.</p>
+        </div>
+        <div class="svc-card">
+          <div class="svc-icon" style="background:rgba(251,191,36,0.12);color:var(--gold);">📊</div>
+          <h3>Dashboard Financeiro</h3>
+          <p>Vendas × custos em tempo real. Relatório diário no Telegram. Alerta quando custo > receita. Lucro visível.</p>
+        </div>
+        <div class="svc-card">
+          <div class="svc-icon" style="background:rgba(167,139,250,0.12);color:var(--purple);">📋</div>
+          <h3>Vault de Conhecimento</h3>
+          <p>Receitas, processos e checklists documentados. Quando alguém sai, o saber fica na empresa.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ═══ ECOSSISTEMA (Grafo) ═══ -->
+    <section id="ecossistema" class="graph-section">
+      <h2 class="sec-head">Meu Ecossistema</h2>
+      <p class="sec-sub">_ rede de conhecimento que sustenta cada solução</p>
+      <div class="graph-wrap">
+        <svg id="graph-svg"></svg>
+        <div class="graph-tooltip" id="tooltip"></div>
+      </div>
+      <div class="graph-controls">
+        <button class="graph-btn active" data-filter="all">Todos</button>
+        <button class="graph-btn" data-filter="hub">Hubs</button>
+        <button class="graph-btn" data-filter="memoria">Memória</button>
+        <button class="graph-btn" data-filter="sistema">Sistema</button>
+      </div>
+      <div class="graph-legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--cta);"></div> Hub</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--purple);"></div> Memória</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--emerald);"></div> Sistema</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--rose);"></div> Dor</div>
+      </div>
+    </section>
+
+    <!-- ═══ CTA ═══ -->
+    <section id="contato" class="cta">
+      <h2 class="sec-head">Quanto está<br/>deixando na mesa?</h2>
+      <p class="sec-sub" style="text-align:center;">_ diagnóstico gratuito</p>
+      <a href="https://t.me/horoborusobsidian_bot" class="cta-box" target="_blank" rel="noopener">
+        <div class="email">@horoborus_bot</div>
+        <div class="tagline">Negócios locais que crescem sem depender da memória das pessoas.</div>
+      </a>
+      <br/>
+      <a href="https://t.me/horoborusobsidian_bot" class="cta-btn-main" target="_blank" rel="noopener">Mande sua mensagem →</a>
+    </section>
+
+    <!-- ═══ FOOTER ═══ -->
+    <div class="footer">
+      <span>© 2026 Pedro Lucas</span>
+      <div class="footer-links">
+        <a href="https://t.me/horoborusobsidian_bot" target="_blank">Telegram</a>
+        <a href="#hero">Início</a>
+      </div>
+      <span>São Paulo, SP</span>
+    </div>
+
+  </main>
+
+  <script>
+    // ── Graph Data ──
+    const graphData = {
+      nodes: [
+        { id: "INDEX-MESTRE", label: "Index Mestre", category: "hub" },
+        { id: "HUB-DORES", label: "Hub Dores", category: "hub" },
+        { id: "HUB-NAVEGACAO", label: "Hub Navegação", category: "hub" },
+        { id: "HUB-RACIOCINIO", label: "Hub Raciocínio", category: "hub" },
+        { id: "ARQUITETURA", label: "Arquitetura", category: "hub" },
+        { id: "MEMORY-EMPRESA", label: "Memory Empresa", category: "memoria" },
+        { id: "MEMORY-OPERACAO", label: "Memory Operação", category: "memoria" },
+        { id: "MEMORY-DECISOES", label: "Memory Decisões", category: "memoria" },
+        { id: "INTELIGENCIA", label: "Inteligência", category: "memoria" },
+        { id: "PROTOCOLOS", label: "Protocolos", category: "sistema" }
+      ],
+      edges: [
+        { source: "ARQUITETURA", target: "INDEX-MESTRE" },
+        { source: "ARQUITETURA", target: "PROTOCOLOS" },
+        { source: "PROTOCOLOS", target: "INDEX-MESTRE" },
+        { source: "INDEX-MESTRE", target: "HUB-RACIOCINIO" },
+        { source: "INDEX-MESTRE", target: "HUB-NAVEGACAO" },
+        { source: "INDEX-MESTRE", target: "MEMORY-EMPRESA" },
+        { source: "INDEX-MESTRE", target: "MEMORY-OPERACAO" },
+        { source: "INDEX-MESTRE", target: "MEMORY-DECISOES" },
+        { source: "INDEX-MESTRE", target: "INTELIGENCIA" },
+        { source: "HUB-RACIOCINIO", target: "MEMORY-DECISOES" },
+        { source: "HUB-RACIOCINIO", target: "MEMORY-OPERACAO" },
+        { source: "HUB-RACIOCINIO", target: "HUB-NAVEGACAO" },
+        { source: "HUB-RACIOCINIO", target: "MEMORY-EMPRESA" },
+        { source: "HUB-RACIOCINIO", target: "INTELIGENCIA" },
+        { source: "MEMORY-EMPRESA", target: "MEMORY-OPERACAO" },
+        { source: "MEMORY-EMPRESA", target: "MEMORY-DECISOES" },
+        { source: "MEMORY-EMPRESA", target: "HUB-NAVEGACAO" },
+        { source: "MEMORY-OPERACAO", target: "MEMORY-DECISOES" },
+        { source: "MEMORY-DECISOES", target: "INTELIGENCIA" },
+        { source: "INTELIGENCIA", target: "MEMORY-OPERACAO" },
+        { source: "HUB-NAVEGACAO", target: "MEMORY-OPERACAO" },
+        { source: "HUB-NAVEGACAO", target: "MEMORY-DECISOES" },
+        { source: "HUB-NAVEGACAO", target: "INTELIGENCIA" },
+        { source: "HUB-DORES", target: "MEMORY-DECISOES" },
+        { source: "HUB-DORES", target: "MEMORY-OPERACAO" },
+        { source: "HUB-DORES", target: "HUB-RACIOCINIO" },
+        { source: "HUB-DORES", target: "MEMORY-EMPRESA" },
+        { source: "HUB-DORES", target: "INTELIGENCIA" },
+        { source: "HUB-DORES", target: "HUB-NAVEGACAO" }
+      ]
+    };
+
+    const catColors = { hub: '#c8ff00', memoria: '#a78bfa', sistema: '#34d399', dor: '#fb7185' };
+
+    // ── Hero Graph (decorative, no interaction) ──
+    function initHeroGraph() {
+      const svg = d3.select('#hero-graph');
+      const container = svg.node().parentElement;
+      const w = container.clientWidth, h = container.clientHeight;
+      svg.attr('viewBox', `0 0 ${w} ${h}`);
+
+      const nodes = graphData.nodes.map(d => ({ ...d }));
+      const edges = graphData.edges.map(d => ({ ...d }));
+
+      const sim = d3.forceSimulation(nodes)
+        .force('link', d3.forceLink(edges).id(d => d.id).distance(120))
+        .force('charge', d3.forceManyBody().strength(-200))
+        .force('center', d3.forceCenter(w / 2, h / 2))
+        .force('collision', d3.forceCollide(30));
+
+      const link = svg.append('g').selectAll('line').data(edges).join('line')
+        .attr('stroke', 'rgba(255,255,255,0.08)').attr('stroke-width', 1);
+
+      const node = svg.append('g').selectAll('circle').data(nodes).join('circle')
+        .attr('r', 4).attr('fill', d => catColors[d.category] || '#666').attr('opacity', 0.6);
+
+      sim.on('tick', () => {
+        link.attr('x1', d => d.source.x).attr('y1', d => d.source.y)
+            .attr('x2', d => d.target.x).attr('y2', d => d.target.y);
+        node.attr('cx', d => d.x).attr('cy', d => d.y);
+      });
+
+      // Gentle continuous movement
+      setInterval(() => {
+        nodes.forEach(n => { n.vx += (Math.random() - 0.5) * 0.3; n.vy += (Math.random() - 0.5) * 0.3; });
+        sim.alpha(0.01).restart();
+      }, 3000);
+    }
+
+    // ── Interactive Graph ──
+    function initInterGraph() {
+      const svg = d3.select('#graph-svg');
+      const wrap = document.querySelector('.graph-wrap');
+      const w = wrap.clientWidth, h = wrap.clientHeight;
+      svg.attr('viewBox', `0 0 ${w} ${h}`);
+
+      const g = svg.append('g');
+      const zoom = d3.zoom().scaleExtent([0.3, 4]).on('zoom', e => g.attr('transform', e.transform));
+      svg.call(zoom);
+
+      const nodes = graphData.nodes.map(d => ({ ...d }));
+      const edges = graphData.edges.map(d => ({ ...d }));
+
+      const sim = d3.forceSimulation(nodes)
+        .force('link', d3.forceLink(edges).id(d => d.id).distance(100))
+        .force('charge', d3.forceManyBody().strength(-300))
+        .force('center', d3.forceCenter(w / 2, h / 2))
+        .force('collision', d3.forceCollide(40));
+
+      const link = g.append('g').selectAll('line').data(edges).join('line')
+        .attr('stroke', 'rgba(255,255,255,0.12)').attr('stroke-width', 1.5);
+
+      const nodeG = g.append('g').selectAll('g').data(nodes).join('g').call(drag(sim));
+
+      nodeG.append('circle').attr('r', 10).attr('fill', d => catColors[d.category] || '#666')
+        .attr('stroke', 'rgba(255,255,255,0.2)').attr('stroke-width', 1.5)
+        .style('cursor', 'pointer');
+
+      nodeG.append('text').attr('class', 'node-label').attr('dy', 22).attr('text-anchor', 'middle')
+        .text(d => d.label);
+
+      // Hover
+      const tooltip = document.getElementById('tooltip');
+      nodeG.on('mouseenter', (e, d) => {
+        tooltip.style.opacity = 1;
+        tooltip.innerHTML = `<strong>${d.label}</strong><br/><span style="color:var(--muted)">${d.category}</span>`;
+        tooltip.style.left = (e.offsetX + 15) + 'px';
+        tooltip.style.top = (e.offsetY - 10) + 'px';
+        // Highlight connected
+        const connected = new Set();
+        edges.forEach(ed => {
+          if (ed.source.id === d.id) connected.add(ed.target.id);
+          if (ed.target.id === d.id) connected.add(ed.source.id);
+        });
+        connected.add(d.id);
+        nodeG.select('circle').attr('opacity', n => connected.has(n.id) ? 1 : 0.15);
+        nodeG.select('text').attr('opacity', n => connected.has(n.id) ? 1 : 0.15);
+        link.attr('stroke', l => (l.source.id === d.id || l.target.id === d.id) ? 'rgba(200,255,0,0.4)' : 'rgba(255,255,255,0.04)')
+            .attr('stroke-width', l => (l.source.id === d.id || l.target.id === d.id) ? 2.5 : 1);
+      }).on('mouseleave', () => {
+        tooltip.style.opacity = 0;
+        nodeG.select('circle').attr('opacity', 1);
+        nodeG.select('text').attr('opacity', 1);
+        link.attr('stroke', 'rgba(255,255,255,0.12)').attr('stroke-width', 1.5);
+      });
+
+      sim.on('tick', () => {
+        link.attr('x1', d => d.source.x).attr('y1', d => d.source.y)
+            .attr('x2', d => d.target.x).attr('y2', d => d.target.y);
+        nodeG.attr('transform', d => `translate(${d.x},${d.y})`);
+      });
+
+      // Filter buttons
+      document.querySelectorAll('.graph-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.graph-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const filter = btn.dataset.filter;
+          nodeG.attr('opacity', d => filter === 'all' || d.category === filter ? 1 : 0.1);
+          link.attr('opacity', d => {
+            if (filter === 'all') return 1;
+            return (d.source.category === filter || d.target.category === filter) ? 1 : 0.05;
+          });
+        });
+      });
+
+      function drag(sim) {
+        return d3.drag().on('start', (e, d) => { if (!e.active) sim.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; })
+          .on('drag', (e, d) => { d.fx = e.x; d.fy = e.y; })
+          .on('end', (e, d) => { if (!e.active) sim.alphaTarget(0); d.fx = null; d.fy = null; });
+      }
+    }
+
+    // Init
+    initHeroGraph();
+    initInterGraph();
+  </script>
+</body>
+</html>
